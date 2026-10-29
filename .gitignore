@@ -1,0 +1,16 @@
+/target/
+
+# IDE and macOS local files
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+.vscode/
+.DS_Store
+
+# Local logs and environment files
+*.log
+.env
+.env.*
+!.env.example
