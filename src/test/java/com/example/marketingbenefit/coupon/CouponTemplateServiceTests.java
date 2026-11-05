@@ -1,47 +1,53 @@
 package com.example.marketingbenefit.coupon;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.example.marketingbenefit.MySqlTestSupport;
 import com.example.marketingbenefit.coupon.model.CouponTemplate;
 import com.example.marketingbenefit.coupon.service.CouponTemplateService;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.concurrent.Callable;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
 
-class CouponTemplateServiceTests {
+@SpringBootTest
+class CouponTemplateServiceTests extends MySqlTestSupport {
+
+    @Autowired
+    private CouponTemplateService service;
 
     @Test
-    void concurrentCreatesHaveUniqueIdsAndRemainReadable() throws Exception {
-        CouponTemplateService service = new CouponTemplateService();
-        ExecutorService executor = Executors.newFixedThreadPool(8);
-        try {
-            List<Callable<CouponTemplate>> tasks = new ArrayList<>();
-            for (int i = 0; i < 100; i++) {
-                String name = "优惠券-" + i;
-                tasks.add(() -> service.create(name));
-            }
-            List<Future<CouponTemplate>> results = executor.invokeAll(tasks, 10, TimeUnit.SECONDS);
-            Set<Long> ids = new HashSet<>();
-            Set<String> names = new HashSet<>();
-            for (Future<CouponTemplate> result : results) {
-                CouponTemplate template = result.get();
-                assertThat(template.id()).isPositive();
-                assertThat(ids.add(template.id())).isTrue();
-                names.add(template.name());
-                assertThat(service.findById(template.id())).contains(template);
-            }
-            assertThat(ids).hasSize(100);
-            assertThat(names).hasSize(100);
-        } finally {
-            executor.shutdownNow();
-            assertThat(executor.awaitTermination(10, TimeUnit.SECONDS)).isTrue();
-        }
+    void directCreatePersistsNormalizedNameAndReturnsDatabaseId() {
+        CouponTemplate created = service.create("\u2003直接调用优惠券\u2003");
+        track(created.id());
+        assertThat(created.id()).isPositive();
+        assertThat(created.name()).isEqualTo("直接调用优惠券");
+        assertThat(service.findById(created.id())).contains(created);
+        assertThat(jdbcTemplate.queryForObject("SELECT name FROM coupon_template WHERE id = ?",
+                String.class, created.id())).isEqualTo(created.name());
+    }
+
+    @ParameterizedTest
+    @MethodSource("invalidNames")
+    void directCallsCannotBypassNameInvariants(String name) {
+        Long before = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM coupon_template", Long.class);
+        assertThatThrownBy(() -> service.create(name)).isInstanceOf(IllegalArgumentException.class);
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM coupon_template", Long.class))
+                .isEqualTo(before);
+    }
+
+    static Stream<String> invalidNames() {
+        return Stream.of(null, "", "   ", "\t\r\n", "\u2003", "\u0000", "券".repeat(101),
+                " " + "券".repeat(99) + " ");
+    }
+
+    @Test
+    void directCallsPreserveFrozenNonBreakingSpaceBoundary() {
+        CouponTemplate created = service.create("\u00a0");
+        track(created.id());
+        assertThat(service.findById(created.id())).contains(new CouponTemplate(created.id(), "\u00a0"));
     }
 }

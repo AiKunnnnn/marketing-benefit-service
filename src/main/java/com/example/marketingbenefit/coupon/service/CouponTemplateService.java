@@ -1,26 +1,36 @@
 package com.example.marketingbenefit.coupon.service;
 
+import com.example.marketingbenefit.coupon.mapper.CouponTemplateMapper;
 import com.example.marketingbenefit.coupon.model.CouponTemplate;
+import com.example.marketingbenefit.coupon.model.CouponTemplateRow;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
 import org.springframework.stereotype.Service;
 
 @Service
 public class CouponTemplateService {
 
-    // Temporary T03 storage: replace both fields with MyBatis / MySQL in T04.
-    private final ConcurrentHashMap<Long, CouponTemplate> templates = new ConcurrentHashMap<>();
-    private final AtomicLong nextId = new AtomicLong();
+    private final CouponTemplateMapper mapper;
+
+    public CouponTemplateService(CouponTemplateMapper mapper) {
+        this.mapper = mapper;
+    }
 
     public CouponTemplate create(String name) {
-        // MVC validates the original request before invoking this method.
-        CouponTemplate template = new CouponTemplate(nextId.incrementAndGet(), name.strip());
-        templates.put(template.id(), template);
-        return template;
+        // Preserve the raw-length and T03 whitespace rules for non-HTTP callers too.
+        if (name == null || name.length() > 100 || name.trim().isEmpty() || name.isBlank()) {
+            throw new IllegalArgumentException("name must be non-blank and at most 100 UTF-16 code units");
+        }
+        CouponTemplateRow row = new CouponTemplateRow();
+        row.setName(name.strip());
+        mapper.insert(row);
+        return toModel(row);
     }
 
     public Optional<CouponTemplate> findById(long id) {
-        return Optional.ofNullable(templates.get(id));
+        return Optional.ofNullable(mapper.findById(id)).map(CouponTemplateService::toModel);
+    }
+
+    private static CouponTemplate toModel(CouponTemplateRow row) {
+        return new CouponTemplate(row.getId(), row.getName());
     }
 }

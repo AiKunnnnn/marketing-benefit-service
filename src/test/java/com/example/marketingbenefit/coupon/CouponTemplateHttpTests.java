@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.example.marketingbenefit.MySqlTestSupport;
 import java.util.Map;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -25,7 +26,7 @@ import org.springframework.test.web.servlet.MvcResult;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-class CouponTemplateHttpTests {
+class CouponTemplateHttpTests extends MySqlTestSupport {
 
     private static final String API = "/api/v1/coupon-templates";
 
@@ -123,10 +124,13 @@ class CouponTemplateHttpTests {
                 .andExpect(jsonPath("$.name").value(savedName))
                 .andReturn();
         JsonNode created = objectMapper.readTree(result.getResponse().getContentAsByteArray());
+        track(created.get("id").asLong());
         assertThat(created.get("id").asLong()).isPositive();
         assertThat(created.size()).isEqualTo(2);
         assertThat(result.getResponse().getHeader("Location"))
                 .isEqualTo(API + "/" + created.get("id").asLong());
+        assertThat(jdbcTemplate.queryForObject("SELECT name FROM coupon_template WHERE id = ?",
+                String.class, created.get("id").asLong())).isEqualTo(savedName);
         return created;
     }
 }
