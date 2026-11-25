@@ -6,7 +6,9 @@ import com.example.marketingbenefit.coupon.model.CouponTemplate;
 import com.example.marketingbenefit.coupon.service.CouponTemplateService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
+
 import java.net.URI;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
