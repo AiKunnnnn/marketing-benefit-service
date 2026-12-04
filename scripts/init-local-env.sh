@@ -12,7 +12,8 @@ except FileExistsError:
     raise SystemExit('.env already exists; left unchanged.')
 with os.fdopen(fd, 'w') as output:
     output.write('MYSQL_HOST=127.0.0.1\nMYSQL_PORT=13306\n')
-    for key in ('MYSQL_ROOT_PASSWORD', 'APP_DB_PASSWORD', 'TEST_DB_PASSWORD'):
+    for key in ('MYSQL_ROOT_PASSWORD', 'APP_DB_PASSWORD', 'TEST_DB_PASSWORD',
+                'APP_MIGRATION_PASSWORD', 'TEST_MIGRATION_PASSWORD'):
         output.write(f'{key}={secrets.token_hex(24)}\n')
 print('Created .env with local random credentials (mode 0600); values were not printed.')
 PY

@@ -37,7 +37,7 @@ class CouponTemplateMapperTests extends MySqlTestSupport {
                 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'coupon_template'
                 ORDER BY ORDINAL_POSITION
                 """);
-        assertThat(columns).hasSize(2);
+        assertThat(columns).hasSize(10);
         assertThat(columns.get(0)).containsEntry("COLUMN_NAME", "id")
                 .containsEntry("DATA_TYPE", "bigint").containsEntry("IS_NULLABLE", "NO")
                 .containsEntry("COLUMN_KEY", "PRI").containsEntry("EXTRA", "auto_increment");

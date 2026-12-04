@@ -1,4 +1,4 @@
-CREATE TABLE IF NOT EXISTS coupon_template (
+CREATE TABLE coupon_template (
     id BIGINT NOT NULL AUTO_INCREMENT,
     name VARCHAR(100) NOT NULL,
     PRIMARY KEY (id)
